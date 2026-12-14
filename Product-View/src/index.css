@@ -1,0 +1,47 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  width: 100%;
+}
+
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #222222;
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+
+h1 { 
+    font-size: 45px;
+ }
+h2 { 
+    font-size: 35px;
+ }
+h3 { 
+    font-size: 28px;
+ }
+h4 {
+     font-size: 24px;
+     }
+h5 { 
+    font-size: 20;
+ }
+h6 {
+     font-size: 18;
+     }
+
+p {
+  font-family: Arial, sans-serif;
+  font-size: 16px;
+  color: #555555;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
