@@ -1,16 +1,18 @@
+
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const Viewer = (modelUrl ) => {
+const Viewer = ({ modelUrl }) => {
 
     const mountRef = useRef(null);
     const sceneRef = useRef(null);
     const modelRef = useRef(null);
     const cameraRef = useRef(null);
     const controlsRef = useRef(null);
+    const loaderRef = useRef(null);
 
     const [bgColor, setBgColor] = useState("#eeeeee");
     const [wireFrame, setWireFrame] = useState(false);
@@ -23,7 +25,7 @@ const Viewer = (modelUrl ) => {
             .then(res => {
                 const settings = res.data.data;
 
-                if (settings.length > 0) {
+                if (settings && settings.length > 0) {
                     setBgColor(settings[0].bgColor);
                     setWireFrame(settings[0].wireFrame);
                 }
@@ -44,9 +46,14 @@ const Viewer = (modelUrl ) => {
     };
 
     // Load Model
-    const loadModel = (url, isLocal = false) => {
+    const loadModel = (url) => {
 
-        const loader = new GLTFLoader();
+        if (!url || typeof url !== "string") {
+            console.log("Invalid Model URL:", url);
+            return;
+        }
+
+        const loader = loaderRef.current;
 
         loader.load(url, (gltf) => {
 
@@ -77,7 +84,13 @@ const Viewer = (modelUrl ) => {
             const maxSize = Math.max(size.x, size.y, size.z);
 
             if (maxSize > 0) {
-                cameraRef.current.position.set(0, maxSize * 0.5, maxSize * 2.5);
+
+                cameraRef.current.position.set(
+                    0,
+                    maxSize * 0.5,
+                    maxSize * 2.5
+                );
+
                 cameraRef.current.near = 0.01;
                 cameraRef.current.far = maxSize * 100;
                 cameraRef.current.updateProjectionMatrix();
@@ -86,24 +99,11 @@ const Viewer = (modelUrl ) => {
                 controlsRef.current.update();
             }
 
-            console.log("Model Loaded");
-
-            if (isLocal) URL.revokeObjectURL(url);
+            console.log("Model Loaded:", url);
 
         }, undefined, error => {
             console.log("Model Error:", error);
-            if (isLocal) URL.revokeObjectURL(url);
         });
-    };
-
-    // Upload Model
-    const handleUpload = (e) => {
-        const file = e.target.files[0];
-
-        if (file) {
-            const url = URL.createObjectURL(file);
-            loadModel(url, true);
-        }
     };
 
     // Three.js Setup
@@ -129,21 +129,18 @@ const Viewer = (modelUrl ) => {
         controls.enableDamping = true;
         controlsRef.current = controls;
 
+        loaderRef.current = new GLTFLoader();
+
         scene.add(new THREE.AmbientLight(0xffffff, 2));
 
         const light = new THREE.DirectionalLight(0xffffff, 2);
         light.position.set(5, 5, 5);
         scene.add(light);
 
-        //loadModel("/Products/helmet.glb");
-        if (modelUrl) {
-    loadModel(modelUrl);
-} else {
-    loadModel("/Products/helmet.glb");
-}
+        let animationId;
 
         const animate = () => {
-            requestAnimationFrame(animate);
+            animationId = requestAnimationFrame(animate);
             controls.update();
             renderer.render(scene, camera);
         };
@@ -151,42 +148,84 @@ const Viewer = (modelUrl ) => {
         animate();
 
         return () => {
+            cancelAnimationFrame(animationId);
             controls.dispose();
             renderer.dispose();
-            mountRef.current?.removeChild(renderer.domElement);
+
+            if (mountRef.current?.contains(renderer.domElement)) {
+                mountRef.current.removeChild(renderer.domElement);
+            }
+
+            scene.clear();
+            modelRef.current = null;
+            sceneRef.current = null;
+            loaderRef.current = null;
         };
 
     }, []);
 
-   return (
-    <>
-        <div className="controls">
+    // Load Default / New Model
+    useEffect(() => {
 
-            <label>Background Color:</label>
+        if (!sceneRef.current || !loaderRef.current) return;
 
-            <input
-                type="color"
-                value={bgColor}
-                onChange={(e) => {
-                    const color = e.target.value;
-                    setBgColor(color);
-                    saveSettings(color, wireFrame);
-                }}
-            />
+        const url = modelUrl || "/Products/helmet.glb";
 
-            <button onClick={() => {
-                const value = !wireFrame;
-                setWireFrame(value);
-                saveSettings(bgColor, value);
-            }}>
-                {wireFrame ? "Normal Mode" : "Wireframe Mode"}
-            </button>
+        loadModel(url);
 
-        </div>
+    }, [modelUrl]);
 
-        <div className="viewer" ref={mountRef}></div>
-    </>
-);
+    // Update Background Color
+    useEffect(() => {
+
+        if (sceneRef.current) {
+            sceneRef.current.background = new THREE.Color(bgColor);
+        }
+
+    }, [bgColor]);
+
+    // Update Wireframe
+    useEffect(() => {
+
+        if (modelRef.current) {
+            modelRef.current.traverse(child => {
+                if (child.isMesh) {
+                    child.material.wireframe = wireFrame;
+                }
+            });
+        }
+
+    }, [wireFrame]);
+
+    return (
+        <>
+            <div className="controls">
+
+                <label>Background Color:</label>
+
+                <input
+                    type="color"
+                    value={bgColor}
+                    onChange={(e) => {
+                        const color = e.target.value;
+                        setBgColor(color);
+                        saveSettings(color, wireFrame);
+                    }}
+                />
+
+                <button onClick={() => {
+                    const value = !wireFrame;
+                    setWireFrame(value);
+                    saveSettings(bgColor, value);
+                }}>
+                    {wireFrame ? "Normal Mode" : "Wireframe Mode"}
+                </button>
+
+            </div>
+
+            <div className="viewer" ref={mountRef}></div>
+        </>
+    );
 };
 
 export default Viewer;
