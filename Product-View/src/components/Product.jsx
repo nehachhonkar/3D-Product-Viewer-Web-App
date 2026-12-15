@@ -25,7 +25,7 @@ const Product = ({ onUploadSuccess }) => {
       formData.append("model", model);
 
       const response = await axios.post(
-        "http://localhost:5000/api/ProdApi",
+        `${import.meta.env.VITE_API_URL}/api/ProdApi`
         formData
       );
 
