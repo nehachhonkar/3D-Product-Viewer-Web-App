@@ -12,7 +12,7 @@ const Product = mongoose.model('Product', new mongoose.Schema({
 }));
 
 const upload = multer({
-    dest: 'uploads/'
+    dest: require('os').tmpdir()
 });
 
 // GET API

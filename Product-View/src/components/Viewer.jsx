@@ -17,7 +17,7 @@ const Viewer = ({ modelUrl }) => {
     const [bgColor, setBgColor] = useState("#eeeeee");
     const [wireFrame, setWireFrame] = useState(false);
 
-    const API_URL = "http://localhost:5000/api/settings";
+    const API_URL = `${import.meta.env.VITE_API_URL}/api/settings`;
 
     // GET Settings
     useEffect(() => {
