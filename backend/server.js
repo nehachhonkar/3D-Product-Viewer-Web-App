@@ -42,3 +42,6 @@ app.get("/", (req, res) => {
 app.use('/api/ProdApi', ProdApi);
 app.use('/api/settings', SettingsApi);
 
+module.exports = app;
+
+
