@@ -1,8 +1,11 @@
+
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const mongoose = require('mongoose');
+const path = require('path');
 
+// Product Model
 const Product = mongoose.model('Product', new mongoose.Schema({
     modelUrl: String,
     timestamp: {
@@ -11,9 +14,20 @@ const Product = mongoose.model('Product', new mongoose.Schema({
     }
 }));
 
-const upload = multer({
-    dest: require('os').tmpdir()
+// File Storage
+const storage = multer.diskStorage({
+
+    destination: (req, file, cb) => {
+        cb(null, 'uploads/');
+    },
+
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + path.extname(file.originalname));
+    }
+
 });
+
+const upload = multer({ storage: storage });
 
 // GET API
 router.get("/", async (req, res) => {
@@ -21,7 +35,7 @@ router.get("/", async (req, res) => {
 
         const products = await Product.find();
 
-        res.status(200).json({
+        res.json({
             success: true,
             message: "Models fetched successfully",
             data: products
@@ -46,7 +60,7 @@ router.post("/", upload.single('model'), async (req, res) => {
             });
         }
 
-        const modelUrl = `http://localhost:5000/${req.file.path}`;
+        const modelUrl = `http://localhost:5000/uploads/${req.file.filename}`;
 
         const product = await Product.create({
             modelUrl: modelUrl

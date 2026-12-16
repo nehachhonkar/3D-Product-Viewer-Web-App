@@ -1,11 +1,9 @@
-
-import { useEffect, useRef, useState } from 'react';
-import axios from 'axios';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const Viewer = ({ modelUrl }) => {
+const Viewer = ({ modelUrl, bgColor, wireFrame }) => {
 
     const mountRef = useRef(null);
     const sceneRef = useRef(null);
@@ -14,35 +12,14 @@ const Viewer = ({ modelUrl }) => {
     const controlsRef = useRef(null);
     const loaderRef = useRef(null);
 
-    const [bgColor, setBgColor] = useState("#eeeeee");
-    const [wireFrame, setWireFrame] = useState(false);
+    const wireRef = useRef(wireFrame);
 
-    const API_URL = `${import.meta.env.VITE_API_URL}/api/settings`;
-
-    // GET Settings
-    useEffect(() => {
-        axios.get(API_URL)
-            .then(res => {
-                const settings = res.data.data;
-
-                if (settings && settings.length > 0) {
-                    setBgColor(settings[0].bgColor);
-                    setWireFrame(settings[0].wireFrame);
-                }
-            })
-            .catch(err => console.log(err.message));
-    }, []);
-
-    // Save Settings
-    const saveSettings = async (color, wireframe) => {
-        try {
-            await axios.post(API_URL, {
-                bgColor: color,
-                wireFrame: wireframe
-            });
-        } catch (error) {
-            console.log(error.message);
-        }
+    const applyWireframe = (model) => {
+        model.traverse(child => {
+            if (child.isMesh) {
+                [].concat(child.material).forEach(m => { m.wireframe = wireRef.current; });
+            }
+        });
     };
 
     // Load Model
@@ -65,11 +42,7 @@ const Viewer = ({ modelUrl }) => {
 
             modelRef.current = model;
 
-            model.traverse(child => {
-                if (child.isMesh) {
-                    child.material.wireframe = wireFrame;
-                }
-            });
+            applyWireframe(model);
 
             sceneRef.current.add(model);
 
@@ -87,8 +60,8 @@ const Viewer = ({ modelUrl }) => {
 
                 cameraRef.current.position.set(
                     0,
-                    maxSize * 0.5,
-                    maxSize * 2.5
+                    maxSize * 0.3,
+                    maxSize * 1.5
                 );
 
                 cameraRef.current.near = 0.01;
@@ -114,16 +87,29 @@ const Viewer = ({ modelUrl }) => {
         sceneRef.current = scene;
 
         const camera = new THREE.PerspectiveCamera(
-            75, 1200 / 500, 0.01, 1000
+            60, 1, 0.01, 1000
         );
 
         camera.position.z = 5;
         cameraRef.current = camera;
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(1200, 500);
+        renderer.setPixelRatio(window.devicePixelRatio);
 
-        mountRef.current.appendChild(renderer.domElement);
+        const mount = mountRef.current;
+        mount.appendChild(renderer.domElement);
+
+        // Canvas hamesha box ke size ka rahe
+        const resize = () => {
+            const { clientWidth, clientHeight } = mount;
+            if (!clientWidth || !clientHeight) return;
+            renderer.setSize(clientWidth, clientHeight);
+            camera.aspect = clientWidth / clientHeight;
+            camera.updateProjectionMatrix();
+        };
+        const observer = new ResizeObserver(resize);
+        observer.observe(mount);
+        resize();
 
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
@@ -149,6 +135,7 @@ const Viewer = ({ modelUrl }) => {
 
         return () => {
             cancelAnimationFrame(animationId);
+            observer.disconnect();
             controls.dispose();
             renderer.dispose();
 
@@ -187,45 +174,15 @@ const Viewer = ({ modelUrl }) => {
     // Update Wireframe
     useEffect(() => {
 
+        wireRef.current = wireFrame;
+
         if (modelRef.current) {
-            modelRef.current.traverse(child => {
-                if (child.isMesh) {
-                    child.material.wireframe = wireFrame;
-                }
-            });
+            applyWireframe(modelRef.current);
         }
 
     }, [wireFrame]);
 
-    return (
-        <>
-            <div className="controls">
-
-                <label>Background Color:</label>
-
-                <input
-                    type="color"
-                    value={bgColor}
-                    onChange={(e) => {
-                        const color = e.target.value;
-                        setBgColor(color);
-                        saveSettings(color, wireFrame);
-                    }}
-                />
-
-                <button onClick={() => {
-                    const value = !wireFrame;
-                    setWireFrame(value);
-                    saveSettings(bgColor, value);
-                }}>
-                    {wireFrame ? "Normal Mode" : "Wireframe Mode"}
-                </button>
-
-            </div>
-
-            <div className="viewer" ref={mountRef}></div>
-        </>
-    );
+    return <div className="viewer" ref={mountRef}></div>;
 };
 
 export default Viewer;

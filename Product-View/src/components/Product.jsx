@@ -24,10 +24,10 @@ const Product = ({ onUploadSuccess }) => {
 
       formData.append("model", model);
 
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_URL}/api/ProdApi`
-        formData
-      );
+ const response = await axios.post(
+  `${import.meta.env.VITE_API_URL}/api/ProdApi`,
+  formData
+);
 
       console.log("Upload Success:", response.data);
 
